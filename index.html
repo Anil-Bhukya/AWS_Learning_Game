@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cloud Quest · AWS Learning Game</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1120;--panel:#121c2e;--edge:#2b3c53;--muted:#abbad0;--text:#f2f7ff;--mint:#72efd0;--gold:#ffc980}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top right,#182c48 0,transparent 47%),var(--bg);color:var(--text);font:16px/1.55 system-ui,sans-serif;min-height:100vh}header,main,footer{max-width:1150px;margin:auto;padding:0 26px}header{display:flex;align-items:center;justify-content:space-between;gap:20px;padding-top:24px;padding-bottom:24px;border-bottom:1px solid var(--edge)}.brand{font-weight:800;letter-spacing:.08em}.brand span,.kicker{color:var(--mint);font:700 .76rem ui-monospace,monospace;letter-spacing:.12em;text-transform:uppercase}.brand span{display:block;margin-top:4px}.score{text-align:right;color:var(--muted);font-size:.86rem}.score strong{color:var(--mint)}progress{display:block;width:100%;height:7px;margin-top:5px;accent-color:var(--mint)}.intro{padding:36px 0 26px}h1,h2,p{margin:0}h1{font-size:clamp(2.5rem,6vw,4.8rem);letter-spacing:-.07em;line-height:1.05;margin-bottom:12px}.intro p,.brief,.lesson,footer{color:var(--muted)}.layout{display:grid;grid-template-columns:240px minmax(0,1fr);gap:20px}.panel,nav{background:var(--panel);border:1px solid var(--edge);border-radius:18px;padding:24px}nav{align-self:start;padding:14px}.kicker{margin-bottom:10px}nav .kicker{padding-left:10px}button{font:inherit;cursor:pointer}button:focus-visible,a:focus-visible{outline:3px solid var(--gold);outline-offset:3px}.mission{display:flex;gap:10px;align-items:center;width:100%;text-align:left;background:transparent;border:1px solid transparent;color:var(--muted);border-radius:10px;padding:9px 10px;margin:3px 0}.mission:hover,.mission[aria-current=true]{background:#1d2d43;color:var(--text);border-color:var(--edge)}.mission span{font:700 .77rem ui-monospace,monospace;color:var(--mint)}h2{font-size:clamp(1.65rem,4vw,2.5rem);letter-spacing:-.045em;line-height:1.15;margin-bottom:10px}.lesson{border-left:3px solid var(--mint);padding:8px 12px;margin:18px 0;background:#17263a;border-radius:0 8px 8px 0}.board{display:flex;gap:8px;flex-wrap:wrap;padding:16px;border:1px solid var(--edge);border-radius:12px;background-color:#0c1525;background-image:radial-gradient(#304158 1px,transparent 1px);background-size:16px 16px}.node{background:#16253a;border:1px solid #435871;border-radius:8px;padding:6px 10px;font:700 .8rem ui-monospace,monospace}.node[data-state=pass]{border-color:var(--mint);color:var(--mint)}.node[data-state=fail]{border-color:var(--gold);color:var(--gold)}.arrow{align-self:center;color:var(--muted)}form{margin-top:16px}.controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr));gap:10px}label{display:grid;gap:5px;font-size:.85rem;color:var(--muted)}select{width:100%;padding:8px;border:1px solid #435871;border-radius:8px;background:#0d1727;color:var(--text);font:inherit}.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}.primary,.secondary{padding:9px 14px;border-radius:9px;font-weight:750;border:1px solid var(--edge)}.primary{background:var(--mint);color:#09241e}.secondary{background:#1d2d43;color:var(--text)}.result{margin-top:14px;color:var(--gold)}.result[data-success=true]{color:var(--mint)}.result:empty{display:none}footer{padding-top:22px;padding-bottom:24px;font-size:.85rem}a{color:var(--mint)}@media(max-width:690px){.layout{grid-template-columns:1fr}nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}nav .kicker{grid-column:1/-1}.panel{padding:18px}header,main,footer{padding-left:16px;padding-right:16px}}
+</style>
+</head>
+<body>
+<header><div class="brand">CLOUD QUEST<span>AWS learning game</span></div><div class="score"><strong id="xp">0 XP</strong> · <span id="count">0 / 6 cleared</span><progress id="progress" value="0" max="6" aria-label="Missions cleared"></progress></div></header>
+<main>
+<section class="intro"><h1>Build your game server.</h1><p>Configure a simulated AWS setup, run a test, and troubleshoot what breaks.</p></section>
+<div class="layout">
+<nav id="missions" aria-label="Missions"></nav>
+<section class="panel" aria-labelledby="title">
+<p class="kicker" id="number"></p><h2 id="title" tabindex="-1"></h2><p class="brief" id="brief"></p><p class="lesson" id="lesson"></p>
+<div class="board" id="board" aria-label="Simulation stages"></div>
+<form id="lab"><div class="controls" id="controls"></div><div class="actions"><button class="primary" type="submit" id="run"></button><button class="secondary" type="button" id="next" hidden>Next mission →</button></div></form>
+<p class="result" id="result" role="status"></p>
+</section>
+</div>
+</main>
+<footer>Browser simulation · Progress saved on this device · <a href="https://docs.aws.amazon.com/vpc/latest/userguide/working-with-igw.html">AWS networking reference</a></footer>
+<script>
+const missions = [
+  {
+    id: 'address', name: 'Address pool', title: 'Give the player an IP address',
+    brief: 'A console joins your home Wi-Fi. The router has already leased .10 and .11. Choose an address from the remaining pool.',
+    lesson: 'In this example the DHCP pool is 192.168.1.10 through 192.168.1.12. The pool is the set of addresses the router is configured to hand out.',
+    action: 'Request lease', start: 'Game console', finish: 'Online',
+    checks: [
+      ['Router', 'IPv4 address', ['192.168.1.10', '192.168.1.12', '192.168.1.25'], 1, ['.10 is already leased to another device.', '', '.25 is outside the configured DHCP pool.']]
+    ],
+    success: 'Lease granted. The console can use 192.168.1.12 on this home network.'
+  },
+  {
+    id: 'launch', name: 'EC2 launch', title: 'Boot the game server',
+    brief: 'Your game server requires Ubuntu and at least 2 vCPUs and 4 GiB of RAM. Choose a launch configuration.',
+    lesson: 'The AMI supplies the starting operating system and software. The instance type sets the compute capacity, including CPU and memory.',
+    action: 'Launch instance', start: 'Launch request', finish: 'Server running',
+    checks: [
+      ['AMI', 'Machine image', ['Windows Server', 'Ubuntu Linux'], 1, ['This game server requires Ubuntu.']],
+      ['Instance type', 'Compute profile', ['2 vCPUs · 2 GiB RAM', '2 vCPUs · 4 GiB RAM'], 1, ['CPU is sufficient. The server still needs at least 4 GiB of RAM.']]
+    ],
+    success: 'The Ubuntu instance boots with enough CPU and memory to run the game.'
+  },
+  {
+    id: 'route', name: 'VPC routing', title: 'Route traffic to the internet',
+    brief: 'Your EC2 instance is inside a subnet in a VPC. An internet gateway is already attached. Give the subnet a route for external IPv4 destinations.',
+    lesson: 'A VPC is your virtual network. A subnet is a section of its address range. The route table decides where traffic headed to a destination goes.',
+    action: 'Send internet packet', start: 'EC2 instance', finish: 'Internet',
+    checks: [
+      ['Route table', 'Subnet routes', ['Local VPC route only', 'Local route + 0.0.0.0/0 → internet gateway'], 1, ['The local route only covers VPC traffic. Add the IPv4 default route to the internet gateway.']],
+      ['Public address', 'Instance IPv4', ['Private IPv4 only', 'Private and public IPv4'], 1, ['Direct IPv4 internet communication in this setup requires a public IPv4 address.']]
+    ],
+    success: 'The packet reaches the internet. This lab assumes outbound traffic is allowed.'
+  },
+  {
+    id: 'https', name: 'Security groups', title: 'Open the game lobby',
+    brief: 'The lobby is serving HTTPS on port 443. The route and public IP are ready. Let internet players reach the lobby.',
+    lesson: 'The route provides a path to the instance. Its security group controls which connections are allowed through.',
+    action: 'Connect player', start: 'Player browser', finish: 'Game lobby',
+    checks: [
+      ['Security group', 'Inbound rule', ['TCP 22 from my IP', 'TCP 80 from anywhere', 'TCP 443 from anywhere'], 2, ['Port 22 is for SSH in this example. The lobby uses HTTPS on 443.', 'Port 80 is for HTTP. The lobby listens on 443.']]
+    ],
+    success: 'The browser reaches the HTTPS lobby on TCP port 443.'
+  },
+  {
+    id: 'storage', name: 'AWS storage', title: 'Save the game worlds',
+    brief: 'The server needs a disk for live world files and a place to upload backup archives as objects.',
+    lesson: 'EBS provides block storage for EC2. S3 stores objects in buckets. EFS provides a shared file system that multiple instances can mount.',
+    action: 'Save and back up', start: 'Game server', finish: 'Backup stored',
+    checks: [
+      ['Live disk', 'Block device for one EC2 instance', ['S3 bucket', 'EBS volume', 'EFS file system'], 1, ['An S3 bucket stores objects.', '', 'EFS presents a shared file system. Choose EBS for a block device.']],
+      ['Backup bucket', 'Object storage for archives', ['EBS volume', 'S3 bucket'], 1, ['EBS provides blocks. Back up the archive as an object in S3.']]
+    ],
+    success: 'World files are written to EBS and the backup archive is uploaded to S3.'
+  },
+  {
+    id: 'role', name: 'IAM roles', title: 'Let the server upload backups',
+    brief: 'Use temporary credentials so the EC2 game server can upload to the backups folder in the game-worlds bucket.',
+    lesson: 'An instance profile makes an IAM role available to EC2. The role’s permissions policy defines which API actions it can take and which resources it can use.',
+    action: 'Upload test backup', start: 'EC2 instance', finish: 'S3 object',
+    checks: [
+      ['Credentials', 'Credential source', ['IAM user access keys in game code', 'EC2 instance role'], 1, ['The mission requires temporary credentials. Use the EC2 instance role.']],
+      ['Permissions', 'Role policy', ['s3:ListBucket on game-worlds', 's3:PutObject on game-worlds/other/*', 's3:PutObject on game-worlds/backups/*'], 2, ['Listing a bucket does not grant permission to upload an object.', 'The object key starts with backups/. The other/* permission covers a different prefix.']]
+    ],
+    success: 'The server uses temporary role credentials to upload a backup under the allowed prefix.'
+  }
+];
+
+const byId = id => document.getElementById(id);
+const completed = new Set();
+try {
+  for (const mission of missions) {
+    if (localStorage.getItem('cloud-quest:' + mission.id) === 'cleared') completed.add(mission.id);
+  }
+} catch {
+  // Play remains available when the browser blocks storage.
+}
+
+let current = 0;
+let nodes = [];
+let selectors = [];
+
+function updateProgress() {
+  byId('xp').textContent = completed.size * 100 + ' XP';
+  byId('count').textContent = completed.size + ' / ' + missions.length + ' cleared';
+  byId('progress').value = completed.size;
+  for (const [index, button] of [...byId('missions').querySelectorAll('button')].entries()) {
+    const mission = missions[index];
+    button.firstElementChild.textContent = completed.has(mission.id) ? '✓' : String(index + 1).padStart(2, '0');
+    button.setAttribute('aria-current', String(index === current));
+    button.setAttribute('aria-label', mission.name + (completed.has(mission.id) ? ', cleared' : ''));
+  }
+}
+
+function resetTrace() {
+  nodes.forEach(node => delete node.dataset.state);
+  byId('result').textContent = '';
+  byId('next').hidden = true;
+}
+
+function showMission(index, focusTitle = true) {
+  current = index;
+  const mission = missions[index];
+  byId('number').textContent = 'Mission ' + (index + 1) + ' · 100 XP';
+  for (const field of ['title', 'brief', 'lesson']) byId(field).textContent = mission[field];
+  byId('run').textContent = mission.action;
+
+  nodes = [mission.start, ...mission.checks.map(check => check[0]), mission.finish].map(name => {
+    const node = document.createElement('span');
+    node.className = 'node';
+    node.textContent = name;
+    return node;
+  });
+  byId('board').replaceChildren();
+  nodes.forEach((node, position) => {
+    if (position) {
+      const arrow = document.createElement('span');
+      arrow.className = 'arrow';
+      arrow.setAttribute('aria-hidden', 'true');
+      arrow.textContent = '→';
+      byId('board').append(arrow);
+    }
+    byId('board').append(node);
+  });
+
+  byId('controls').replaceChildren();
+  selectors = mission.checks.map(([, name, options]) => {
+    const label = document.createElement('label');
+    label.textContent = name;
+    const select = document.createElement('select');
+    select.add(new Option('Choose an option', ''));
+    select.options[0].disabled = true;
+    select.required = true;
+    options.forEach((value, index) => select.add(new Option(value, index)));
+    select.addEventListener('change', resetTrace);
+    label.append(select);
+    byId('controls').append(label);
+    return select;
+  });
+  resetTrace();
+  updateProgress();
+  if (focusTitle) byId('title').focus();
+}
+
+missions.forEach((mission, index) => {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'mission';
+  button.append(document.createElement('span'), mission.name);
+  button.addEventListener('click', () => showMission(index));
+  byId('missions').append(button);
+});
+const navHeading = document.createElement('p');
+navHeading.className = 'kicker';
+navHeading.textContent = 'Mission map';
+byId('missions').prepend(navHeading);
+
+byId('lab').addEventListener('submit', event => {
+  event.preventDefault();
+  resetTrace();
+  const mission = missions[current];
+  const result = byId('result');
+  const failed = mission.checks.findIndex((check, index) => Number(selectors[index].value) !== check[3]);
+  nodes[0].dataset.state = 'pass';
+  mission.checks.forEach((check, index) => {
+    if (failed === -1 || index < failed) nodes[index + 1].dataset.state = 'pass';
+    if (index === failed) nodes[index + 1].dataset.state = 'fail';
+  });
+  result.dataset.success = String(failed === -1);
+  if (failed !== -1) {
+    result.textContent = 'Stopped at ' + mission.checks[failed][0] + '. ' + mission.checks[failed][4][Number(selectors[failed].value)];
+    return;
+  }
+  nodes.at(-1).dataset.state = 'pass';
+  const earned = !completed.has(mission.id);
+  completed.add(mission.id);
+  try { localStorage.setItem('cloud-quest:' + mission.id, 'cleared'); } catch {}
+  updateProgress();
+  result.textContent = mission.success + (earned ? ' +100 XP.' : '') + (completed.size === missions.length ? ' All missions cleared!' : '');
+  byId('next').hidden = current === missions.length - 1;
+});
+byId('next').addEventListener('click', () => showMission(current + 1));
+showMission(0, false);
+</script>
+</body>
+</html>
