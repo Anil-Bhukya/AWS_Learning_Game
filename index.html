@@ -3,29 +3,217 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Practice AWS IAM and EC2 in an interactive game-server campaign.">
 <title>Cloud Quest · AWS Learning Game</title>
 <style>
-:root{color-scheme:dark;--bg:#0b1120;--panel:#121c2e;--edge:#2b3c53;--muted:#abbad0;--text:#f2f7ff;--mint:#72efd0;--gold:#ffc980}
-*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top right,#182c48 0,transparent 47%),var(--bg);color:var(--text);font:16px/1.55 system-ui,sans-serif;min-height:100vh}header,main,footer{max-width:1150px;margin:auto;padding:0 26px}header{display:flex;align-items:center;justify-content:space-between;gap:20px;padding-top:24px;padding-bottom:24px;border-bottom:1px solid var(--edge)}.brand{font-weight:800;letter-spacing:.08em}.brand span,.kicker{color:var(--mint);font:700 .76rem ui-monospace,monospace;letter-spacing:.12em;text-transform:uppercase}.brand span{display:block;margin-top:4px}.score{text-align:right;color:var(--muted);font-size:.86rem}.score strong{color:var(--mint)}progress{display:block;width:100%;height:7px;margin-top:5px;accent-color:var(--mint)}.intro{padding:36px 0 26px}h1,h2,p{margin:0}h1{font-size:clamp(2.5rem,6vw,4.8rem);letter-spacing:-.07em;line-height:1.05;margin-bottom:12px}.intro p,.brief,.lesson,footer{color:var(--muted)}.layout{display:grid;grid-template-columns:240px minmax(0,1fr);gap:20px}.panel,nav{background:var(--panel);border:1px solid var(--edge);border-radius:18px;padding:24px}nav{align-self:start;padding:14px}.kicker{margin-bottom:10px}nav .kicker{padding-left:10px}button{font:inherit;cursor:pointer}button:focus-visible,a:focus-visible{outline:3px solid var(--gold);outline-offset:3px}.mission{display:flex;gap:10px;align-items:center;width:100%;text-align:left;background:transparent;border:1px solid transparent;color:var(--muted);border-radius:10px;padding:9px 10px;margin:3px 0}.mission:hover,.mission[aria-current=true]{background:#1d2d43;color:var(--text);border-color:var(--edge)}.mission span{font:700 .77rem ui-monospace,monospace;color:var(--mint)}h2{font-size:clamp(1.65rem,4vw,2.5rem);letter-spacing:-.045em;line-height:1.15;margin-bottom:10px}.lesson{border-left:3px solid var(--mint);padding:8px 12px;margin:18px 0;background:#17263a;border-radius:0 8px 8px 0}.board{display:flex;gap:8px;flex-wrap:wrap;padding:16px;border:1px solid var(--edge);border-radius:12px;background-color:#0c1525;background-image:radial-gradient(#304158 1px,transparent 1px);background-size:16px 16px}.node{background:#16253a;border:1px solid #435871;border-radius:8px;padding:6px 10px;font:700 .8rem ui-monospace,monospace}.node[data-state=pass]{border-color:var(--mint);color:var(--mint)}.node[data-state=fail]{border-color:var(--gold);color:var(--gold)}.arrow{align-self:center;color:var(--muted)}form{margin-top:16px}.controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr));gap:10px}label{display:grid;gap:5px;font-size:.85rem;color:var(--muted)}select{width:100%;padding:8px;border:1px solid #435871;border-radius:8px;background:#0d1727;color:var(--text);font:inherit}.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}.primary,.secondary{padding:9px 14px;border-radius:9px;font-weight:750;border:1px solid var(--edge)}.primary{background:var(--mint);color:#09241e}.secondary{background:#1d2d43;color:var(--text)}.result{margin-top:14px;color:var(--gold)}.result[data-success=true]{color:var(--mint)}.result:empty{display:none}footer{padding-top:22px;padding-bottom:24px;font-size:.85rem}a{color:var(--mint)}@media(max-width:690px){.layout{grid-template-columns:1fr}nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}nav .kicker{grid-column:1/-1}.panel{padding:18px}header,main,footer{padding-left:16px;padding-right:16px}}
+:root {
+  color-scheme: dark;
+  --bg: #0b101b;
+  --surface: #121a29;
+  --surface-raised: #172236;
+  --edge: #2c3b52;
+  --text: #f2f6fd;
+  --muted: #aebbd1;
+  --dim: #8495b0;
+  --mint: #7df2cb;
+  --gold: #ffce83;
+  --red: #ff9b9b;
+  font: 16px/1.55 system-ui, sans-serif;
+}
+* { box-sizing: border-box; }
+body { margin: 0; min-height: 100vh; background: var(--bg); color: var(--text); }
+button, input { font: inherit; }
+button { cursor: pointer; }
+button:focus-visible, a:focus-visible, summary:focus-visible { outline: 2px solid var(--gold); outline-offset: 4px; }
+a { color: var(--mint); }
+[hidden] { display: none !important; }
+.shell { width: min(1200px, calc(100% - 64px)); margin-inline: auto; }
+.top { border-bottom: 1px solid var(--edge); background: #0e1521; }
+.top .shell, .brand, .top-links { display: flex; align-items: center; gap: 14px; }
+.top .shell { justify-content: space-between; min-height: 72px; }
+.brand { color: var(--text); font-size: 1.125rem; font-weight: 780; text-decoration: none; }
+.brand-mark {
+  display: grid; place-items: center; width: 34px; height: 34px; border-radius: 8px;
+  background: #19372f; color: var(--mint); font: bold 1rem ui-monospace, monospace;
+}
+.top-links a { color: var(--muted); font-size: .875rem; font-weight: 650; text-decoration: none; }
+.top-links a:hover { color: var(--mint); }
+.hero {
+  border-bottom: 1px solid var(--edge);
+  background: radial-gradient(ellipse at 84% 10%, #153b3e 0%, transparent 49%),
+    linear-gradient(120deg, #131e31, #101827 60%, #0f232d);
+}
+.hero .shell {
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(230px, 300px);
+  gap: 42px; align-items: center; padding-block: 52px;
+}
+h1, h2, h3, p { margin: 0; }
+.eyebrow, .trace-title {
+  color: var(--mint); font: 700 .875rem/1.4 ui-monospace, monospace;
+  text-transform: uppercase; letter-spacing: .1em;
+}
+h1 { font-size: clamp(2.6rem, 6.6vw, 5rem); line-height: .98; letter-spacing: -.065em; margin: 12px 0 16px; }
+.hero p:last-child { color: var(--muted); max-width: 52ch; }
+.score {
+  padding: 19px 22px 22px; background: #0d1925; border: 1px solid #375753; border-radius: 14px;
+  box-shadow: 0 16px 36px #07151970;
+}
+.score-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.score strong { color: var(--mint); font: 750 1.6rem ui-monospace, monospace; }
+.score span { color: var(--muted); font-size: .875rem; }
+progress { display: block; width: 100%; height: 8px; margin-top: 13px; border: 0; border-radius: 20px; overflow: hidden; background: #26374b; accent-color: var(--mint); }
+progress::-webkit-progress-bar { background: #26374b; }
+progress::-webkit-progress-value { background: var(--mint); }
+progress::-moz-progress-bar { background: var(--mint); }
+.campaign { display: grid; grid-template-columns: minmax(225px, 270px) minmax(0, 1fr); align-items: start; gap: 24px; padding-block: 30px; }
+nav, .panel, .study { background: var(--surface); border: 1px solid var(--edge); border-radius: 14px; }
+nav { padding: 17px 13px; }
+nav h2 { font-size: 1.125rem; padding: 0 8px 8px; }
+.chapter summary { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 9px 8px; color: var(--muted); cursor: pointer; list-style: none; font-size: .875rem; font-weight: 700; }
+.chapter summary::-webkit-details-marker { display: none; }
+.chapter summary::after { content: '+'; color: var(--mint); }
+.chapter[open] summary::after { content: '−'; }
+.chapter-name { flex: 1; }
+.chapter-count { font: .8125rem ui-monospace, monospace; color: var(--dim); }
+.mission {
+  display: flex; gap: 9px; align-items: center; width: 100%; padding: 7px 8px;
+  border: 1px solid transparent; border-radius: 8px; text-align: left; background: transparent;
+  color: var(--muted); font-size: .9rem; line-height: 1.35;
+}
+.mission:hover, .mission[aria-current="step"] { background: var(--surface-raised); color: var(--text); }
+.mission[aria-current="step"] { border-color: #4e817b; }
+.mission-marker {
+  display: grid; place-items: center; flex: 0 0 24px; height: 24px;
+  border: 1px solid var(--edge); border-radius: 6px; color: var(--dim); font: .75rem ui-monospace, monospace;
+}
+.mission[data-cleared] .mission-marker, .mission[aria-current="step"] .mission-marker { color: var(--mint); }
+.panel { padding: clamp(18px, 4vw, 34px); }
+.panel h2 { margin-top: 8px; font-size: clamp(1.85rem, 4vw, 3rem); letter-spacing: -.05em; line-height: 1.08; }
+.brief { color: var(--muted); margin-top: 12px; max-width: 65ch; }
+.lesson { margin-top: 20px; padding: 12px 14px; border-radius: 8px; border: 1px solid #31544e; background: #132824; color: #d4eee7; }
+.lesson strong { color: var(--mint); display: block; margin-bottom: 4px; font-size: .875rem; }
+.trace { margin-top: 22px; padding: 14px; border: 1px solid var(--edge); border-radius: 10px; background: #0d1523; }
+.trace-title { color: var(--dim); font-size: .8125rem; }
+.board { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 9px; }
+.node { display: inline-flex; align-items: center; gap: 6px; padding: 4px 9px; border: 1px solid var(--edge); border-radius: 6px; color: var(--muted); font-size: .875rem; }
+.node[data-state="pass"] { background: #15352d; color: var(--mint); border-color: #3c8171; }
+.node[data-state="pass"]::before { content: '✓' / ''; }
+.node[data-state="fail"] { background: #3b2029; color: var(--red); border-color: #874653; }
+.node[data-state="fail"]::before { content: '×' / ''; }
+.trace-separator { color: var(--dim); }
+.controls { display: grid; gap: 16px; margin-top: 21px; }
+fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+legend { padding: 0; margin-bottom: 8px; font-weight: 700; }
+.choices { display: grid; gap: 7px; }
+.choice {
+  display: flex; align-items: center; gap: 10px; min-height: 43px; padding: 8px 12px;
+  background: #141e30; border: 1px solid var(--edge); border-radius: 8px; cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.choice:hover { background: #1b2940; }
+.choice:has(input:checked) { border-color: #508d7d; background: #17322e; }
+.choice:has(input:focus-visible) { outline: 2px solid var(--gold); outline-offset: 2px; }
+.choice input { margin: 0; flex: 0 0 16px; width: 16px; height: 16px; accent-color: var(--mint); }
+.actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
+.actions button { padding: 10px 15px; border: 1px solid transparent; border-radius: 8px; font-weight: 750; }
+.primary { background: var(--mint); color: #08271d; }
+.primary:hover { background: #a0f8dc; }
+.actions .secondary { color: var(--text); background: var(--surface-raised); border-color: var(--edge); }
+.result { margin-top: 14px; color: var(--red); }
+.result[data-success="true"] { color: var(--mint); }
+.result:empty { margin-top: 0; }
+.study { padding: clamp(18px, 4vw, 32px); }
+.study h2 { font-size: 1.7rem; letter-spacing: -.035em; }
+.study-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; margin-top: 14px; }
+.study h3 { font-size: 1rem; margin-bottom: 8px; }
+.study details { border-top: 1px solid var(--edge); padding-block: 9px; }
+.study summary { cursor: pointer; color: var(--text); }
+.study details p { color: var(--muted); margin-top: 7px; }
+footer { display: flex; flex-wrap: wrap; gap: 6px 20px; padding-block: 20px 28px; color: var(--muted); font-size: .875rem; }
+@media (max-width: 800px) {
+  .shell { width: calc(100% - 36px); }
+  .campaign { grid-template-columns: minmax(175px, 220px) minmax(0, 1fr); gap: 14px; }
+  .study-grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 600px) {
+  .hero .shell, .campaign { grid-template-columns: 1fr; }
+  .hero .shell { gap: 22px; padding-block: 28px; }
+  .campaign { padding-block: 16px; }
+  nav { order: 1; }
+}
 </style>
 </head>
 <body>
-<header><div class="brand">CLOUD QUEST<span>AWS learning game</span></div><div class="score"><strong id="xp">0 XP</strong> · <span id="count">0 / 6 cleared</span><progress id="progress" value="0" max="6" aria-label="Missions cleared"></progress></div></header>
-<main>
-<section class="intro"><h1>Build your game server.</h1><p>Configure a simulated AWS setup, run a test, and troubleshoot what breaks.</p></section>
-<div class="layout">
-<nav id="missions" aria-label="Missions"></nav>
-<section class="panel" aria-labelledby="title">
-<p class="kicker" id="number"></p><h2 id="title" tabindex="-1"></h2><p class="brief" id="brief"></p><p class="lesson" id="lesson"></p>
-<div class="board" id="board" aria-label="Simulation stages"></div>
-<form id="lab"><div class="controls" id="controls"></div><div class="actions"><button class="primary" type="submit" id="run"></button><button class="secondary" type="button" id="next" hidden>Next mission →</button></div></form>
-<p class="result" id="result" role="status"></p>
+<header class="top">
+  <div class="shell">
+    <a class="brand" href="#campaign"><span class="brand-mark" aria-hidden="true">CQ</span>Cloud Quest</a>
+    <div class="top-links"><a href="#missions">Mission map</a><a href="#field-guide">Field guide</a></div>
+  </div>
+</header>
+<section class="hero">
+  <div class="shell">
+    <div>
+      <p class="eyebrow">AWS learning campaign</p>
+      <h1>Build your<br>game server.</h1>
+      <p>Start with IAM permissions, launch an EC2 server, then get players into the lobby.</p>
+    </div>
+    <div class="score">
+      <div class="score-heading"><strong id="xp">0 XP</strong><span id="count"></span></div>
+      <progress id="progress" value="0" max="1" aria-label="Missions cleared"></progress>
+    </div>
+  </div>
 </section>
-</div>
+<main class="shell">
+  <div class="campaign" id="campaign">
+    <nav id="missions" aria-labelledby="map-title"><h2 id="map-title">Mission map</h2></nav>
+    <section class="panel" aria-labelledby="title">
+      <p class="eyebrow" id="number"></p>
+      <h2 id="title" tabindex="-1"></h2>
+      <p class="brief" id="brief"></p>
+      <div class="lesson"><strong>Mission briefing</strong><p id="lesson"></p></div>
+      <div class="trace"><p class="trace-title">Simulation path</p><div class="board" id="board"></div></div>
+      <form id="lab">
+        <div class="controls" id="controls"></div>
+        <div class="actions"><button class="primary" type="submit" id="run"></button><button class="secondary" type="button" id="next" hidden>Next mission</button></div>
+      </form>
+      <p class="result" id="result" role="status"></p>
+    </section>
+  </div>
+  <section class="study" id="field-guide" aria-labelledby="guide-title">
+    <h2 id="guide-title">Field guide</h2>
+    <div class="study-grid">
+      <div>
+        <h3>IAM</h3>
+        <details><summary>Why can’t I see the target role?</summary><p>IAM Roles lists roles owned by the active account. Use the role ARN in the source permission, and use the destination account ID and exact role name to switch. Listing roles needs iam:ListRoles and is separate from assuming one.</p></details>
+        <details><summary>Which ARN goes in Resource?</summary><p>Use the target role ARN for sts:AssumeRole. Use a bucket ARN for s3:ListBucket and an object ARN such as arn:aws:s3:::game-worlds/backups/* for s3:PutObject. IAM ListRoles uses *.</p></details>
+        <details><summary>What changes after switching roles?</summary><p>A role session has a temporary identity and its applicable permissions. In the console, the original user’s permissions become active again when you switch back. Closing the tab does not revoke credentials already issued.</p></details>
+        <details><summary>Who should have long-lived credentials?</summary><p>For workforce access, prefer federation with IAM Identity Center or another identity provider. Use a role for workloads such as EC2. Protect the root user with MFA and reserve it for tasks that require it.</p></details>
+      </div>
+      <div>
+        <h3>EC2</h3>
+        <details><summary>Where do I create a custom AMI?</summary><p>From an existing instance, use Actions, Image and templates, then Create image. Watch its status in AMIs. You can also create an EBS-backed AMI from a root volume snapshot or automate an image pipeline with EC2 Image Builder.</p></details>
+        <details><summary>What do the AMI metadata fields mean?</summary><p>HVM is a virtualization type. ENA supports enhanced networking. EBS root means the boot volume is backed by EBS. Boot mode determines the firmware used to boot. The AMI ID identifies an image in its Region.</p></details>
+        <details><summary>What is different about .pem and .ppk?</summary><p>Use a .pem private key with OpenSSH or a .ppk key with PuTTY. RSA and Ed25519 are types of keys. SSH keys authenticate instance logins. IAM access keys sign AWS API requests.</p></details>
+        <details><summary>Where should I look for an image?</summary><p>Quick Start offers common starting images. My AMIs shows images available to your account, including images you own or that were shared with you. Marketplace images can have separate software charges. Check the publisher and match the image architecture to your instance type.</p></details>
+      </div>
+      <div>
+        <h3>Networking</h3>
+        <details><summary>What makes a subnet public?</summary><p>A public subnet has a route to an internet gateway. For direct IPv4 internet communication in this lab, the instance also needs a public IPv4 address and rules that allow the traffic.</p></details>
+        <details><summary>Where does the IP address pool come from?</summary><p>A home router’s DHCP configuration defines the addresses it can lease. It tracks leases and can be configured with a different range. An EC2 instance’s private IPv4 address comes from its subnet range, subject to AWS’s reserved addresses and current assignments.</p></details>
+        <details><summary>Which port does each connection use?</summary><p>In these exercises, SSH uses TCP 22, HTTP uses TCP 80, and HTTPS uses TCP 443. Open the port your service is listening on only to the clients that need access.</p></details>
+      </div>
+    </div>
+  </section>
 </main>
-<footer>Browser simulation · Progress saved on this device · <a href="https://docs.aws.amazon.com/vpc/latest/userguide/working-with-igw.html">AWS networking reference</a></footer>
+<footer class="shell">
+  <span>Browser simulation · Progress saved on this device</span>
+  <a href="https://docs.aws.amazon.com/IAM/latest/UserGuide/tutorial_cross-account-with-roles.html">AWS IAM guide</a>
+  <a href="https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/EC2_GetStarted.html">AWS EC2 guide</a>
+  <a href="https://docs.aws.amazon.com/vpc/latest/userguide/working-with-igw.html">AWS networking guide</a>
+</footer>
+<noscript><p class="shell">Enable JavaScript to run the simulations and track your progress.</p></noscript>
 <script>
-const missions = [
+const originalMissions = [
   {
     id: 'address', name: 'Address pool', title: 'Give the player an IP address',
     brief: 'A console joins your home Wi-Fi. The router has already leased .10 and .11. Choose an address from the remaining pool.',
@@ -92,6 +280,158 @@ const missions = [
   }
 ];
 
+// Add a mission to its chapter here. Keep IDs stable so saved progress follows it.
+function challenge(id, name, title, brief, lesson, action, start, finish, checks, success) {
+  return { id, name, title, brief, lesson, action, start, finish, checks, success };
+}
+
+const iamMissions = [
+  challenge('iam-identity', 'Temporary access', 'Give a teammate temporary access',
+    'A teammate needs to review match archives for one shift. Choose an identity that issues temporary credentials.',
+    'An IAM user is an identity in one account. A role is an identity that a trusted principal can assume for a session. A policy describes permissions.',
+    'Grant access', 'Teammate', 'Temporary session', [
+      ['Identity', 'How should the teammate get access?', ['Assume an IAM role', 'Share an IAM user access key', 'Join an IAM group to get session credentials'], 0,
+        ['', 'A shared access key is long-lived and makes it difficult to attribute actions.', 'An IAM group assigns permissions to IAM users. It cannot issue credentials.']]
+    ], 'The teammate assumes the role and receives temporary credentials.'),
+  challenge('iam-groups', 'Users and groups', 'Set up the support team',
+    'Three IAM users need the same support permissions. Apply changes centrally when the team’s duties change.',
+    'An IAM user can belong to multiple groups. A group shares identity-based permissions with its IAM users. Groups cannot contain roles or other groups.',
+    'Update team access', 'Support policy', 'Support users', [
+      ['Membership', 'Where should the support policy go?', ['Attach it individually to each IAM user', 'Attach it to an IAM group containing the support users', 'Add a role as a member of the IAM group'], 1,
+        ['This duplicates the policy assignment. Put it on the group for a central update.', '', 'Only IAM users can be members of an IAM group.']]
+    ], 'The support team receives permissions through its group membership.'),
+  challenge('iam-cross-account', 'Cross-account roles', 'Open the gate between two accounts',
+    'A player support engineer in Account B needs to assume BackupReviewer in Account A. The two AWS account IDs are different.',
+    'Account A owns the role and its trust policy identifies who may assume it. Account B grants its caller sts:AssumeRole on the Account A role ARN. The role’s permissions policy controls its actions after the switch.',
+    'Assume role', 'Account B caller', 'Account A role session', [
+      ['Trust policy', 'Who should the Account A role trust?', ['The intended principal in Account B', 'The S3 bucket in Account A'], 0,
+        ['', 'The trust policy identifies the principal who can assume the role. An S3 bucket is a resource.']],
+      ['Caller policy', 'What permission does the caller need in Account B?', ['s3:GetObject on the target bucket', 'sts:AssumeRole on arn:aws:iam::111122223333:role/BackupReviewer'], 1,
+        ['The caller needs permission to request the role first. Bucket permissions go on the destination role.']]
+    ], 'Both accounts authorize the request. AWS STS issues temporary role credentials.'),
+  challenge('iam-switch', 'Switch Role', 'Enter the destination account',
+    'Your IAM user in Account B is authorized to assume BackupReviewer in Account A. The role exists in IAM in Account A.',
+    'In a supported console session, use Switch Role with the destination account ID or alias and the exact role name. Include the role path if it has one. An AWS account root user cannot use console Switch Role.',
+    'Switch roles', 'Account B console', 'BackupReviewer', [
+      ['Destination', 'Which account and role should you enter?', ['Account B and your IAM username', 'Account A and BackupReviewer', 'Account A and the S3 policy name'], 1,
+        ['Enter the account that owns the role and its exact name.', '', 'The policy name is separate from the role name.']],
+      ['Active permissions', 'What permissions apply after the console switch?', ['Both the original user and role permissions added together', 'The assumed role’s session permissions'], 1,
+        ['The console uses the assumed role session until you switch back.']]
+    ], 'The console is using BackupReviewer in Account A. Switching back restores your original session permissions.'),
+  challenge('iam-session', 'Session timer', 'Set the shift timer',
+    'BackupReviewer has a four-hour role maximum. Your original console session has 45 minutes left when you switch.',
+    'A console switch is subject to both the role limit and the remaining time in the original sign-in session. Programmatic AssumeRole has its own requested duration and limits. Role chaining through AssumeRole has a one-hour limit.',
+    'Start session', 'Original session', 'Role session', [
+      ['Expiration', 'What is the longest this console role session can last?', ['Four hours', 'Until you close the tab', '45 minutes'], 2,
+        ['Four hours is the role ceiling. The original session ends sooner.', 'Closing a tab does not set the lifetime of temporary credentials.']]
+    ], 'The shorter limit applies. The console role session has at most 45 minutes.'),
+  challenge('iam-list-roles', 'Policies and APIs', 'Unlock the role directory',
+    'BackupReviewer can read objects in S3. It also needs to list IAM roles without being able to change them.',
+    'The console, CLI, and SDK call AWS service APIs. For example, aws iam list-roles calls ListRoles. IAM evaluates the active credentials and policies for the action.',
+    'List roles', 'Console or CLI', 'IAM role directory', [
+      ['Permission', 'Which statement allows the ListRoles operation?', ['Allow iam:ListRoles with Resource "*"', 'Allow iam:ListRoles on a single role ARN', 'Allow iam:* with Resource "*"'], 0,
+        ['', 'ListRoles does not support resource-level permissions. Use "*" for this specific action.', 'iam:* includes modifying roles and exceeds the mission requirements.']],
+      ['Name', 'Choose a valid IAM policy name.', ['List Roles!', 'List-Roles'], 1,
+        ['Use letters or digits and the supported characters +=,.@_- without spaces.']]
+    ], 'The role can make ListRoles requests while keeping write permissions out of the policy.'),
+  challenge('iam-boundary', 'Permission boundaries', 'Troubleshoot a denied action',
+    'A role policy allows an upload, but an applicable permissions boundary permits only reading S3 objects.',
+    'A permissions boundary limits what identity-based policies can grant. An explicit deny in an applicable policy takes precedence over an allow. Organizations SCPs can also limit member-account permissions.',
+    'Evaluate request', 'Upload request', 'Policy decision', [
+      ['Decision', 'What happens in this example?', ['Upload is allowed by the role policy alone', 'Upload is denied because the boundary does not allow it'], 1,
+        ['The permission must also be allowed by the boundary.']]
+    ], 'The simulated request is denied. Check the active principal, the action, the resource, and the applicable policy limits.')
+];
+
+const ec2Missions = [
+  challenge('ec2-plan', 'First instance', 'Build your first EC2 instance',
+    'Prepare a practice Linux server. Your lab is in one Region and requires a boot disk that persists across a stop and start.',
+    'A launch configuration combines Region, image, compute, storage, networking, and access. Review eligible resources and pricing for your own AWS plan before a real launch. Public IPv4, EBS volumes, and snapshots can incur charges.',
+    'Review launch', 'Launch configuration', 'Ready to launch', [
+      ['Compute', 'What does t3.micro provide?', ['2 vCPUs and 1 GiB RAM', '1 vCPU and 2 GiB RAM', '2 vCPUs and a built-in 8 GiB disk'], 0,
+        ['', 't3.micro has 2 vCPUs and 1 GiB of RAM.', 'The instance type does not set your root EBS volume size.']],
+      ['Storage', 'What provides the persistent boot disk?', ['An EBS root volume', 'The instance RAM', 'The public IPv4 address'], 0,
+        ['', 'RAM is working memory and does not persist after power-off.', 'An IP address is for networking.']]
+    ], 'The launch plan pairs the compute profile with an EBS boot volume.'),
+  challenge('ec2-image', 'AMI selector', 'Match the image to the machine',
+    'Launch on an x86-64 instance type. Choose an image that can boot and decide where the game runtime comes from.',
+    'An AMI is a regional launch image. Its architecture must match the instance type. AMI details can include the kernel version, HVM virtualization, ENA support, boot mode, and root device type.',
+    'Validate image', 'AMI catalog', 'Compatible boot image', [
+      ['Architecture', 'Which image fits the selected instance type?', ['64-bit Arm (arm64)', '64-bit x86 (x86_64)'], 1,
+        ['Select the x86-64 build to match the instance architecture.']],
+      ['Software', 'Where does the game runtime come from?', ['The AMI includes it, or your setup installs it', 'The instance type installs every dependency automatically'], 0,
+        ['', 'The instance type sets hardware capacity. Install dependencies with your setup or bake them into the AMI.']]
+    ], 'The selected AMI can boot. Confirm which packages are already in the image before adding your dependencies.'),
+  challenge('ec2-kernel', 'OS and kernel', 'Trace a game server message',
+    'A Python script calls print() in your SSH terminal. Trace where the text goes and who handles the output.',
+    'Ubuntu and Amazon Linux are Linux distributions with different packages and defaults. The kernel manages processes, memory, and hardware. Applications usually reach kernel interfaces through runtimes and libraries.',
+    'Trace output', 'Python script', 'Terminal output', [
+      ['Output path', 'What happens when standard output is flushed?', ['Python writes via OS interfaces to standard output', 'The CPU permanently stores the line in RAM'], 0,
+        ['', 'The line may be buffered in memory briefly. It is sent to standard output when flushed.']],
+      ['Kernel', 'Which layer handles the write system call?', ['The IAM API', 'The OS kernel'], 1,
+        ['IAM APIs handle AWS identity operations. A system call enters the OS kernel.']]
+    ], 'The runtime sends output through the operating system to the terminal. Redirect standard output to write it to a file.'),
+  challenge('ec2-custom-ami', 'Custom AMI', 'Clone a configured game server',
+    'Your Ubuntu instance is working with the game server and its dependencies installed. Prepare a reusable image for the next instance.',
+    'The launch wizard selects an existing image. For the manual workflow, launch, configure, then create an image from the instance. An EBS-backed AMI references volume snapshots plus boot and block-device configuration.',
+    'Bake game image', 'Configured instance', 'Reusable AMI', [
+      ['Create image', 'What should you create from the configured instance?', ['A custom AMI', 'A security group', 'An SSH key pair'], 0,
+        ['', 'A security group controls traffic. It does not capture files.', 'A key pair is used for login authentication.']],
+      ['Relaunch', 'Which settings do you select again for the new instance?', ['Instance type, network, and access configuration', 'None. The AMI automatically clones all instance settings.'], 0,
+        ['', 'An AMI includes image and storage mapping information. Choose compute and networking at launch.']]
+    ], 'Launch an instance from the new AMI after it becomes available, then verify the baked software.'),
+  challenge('ec2-keypair', 'SSH key pairs', 'Prove you own the server key',
+    'You generated a key pair for your Ubuntu instance. Prepare your laptop and verify the instance can authenticate your SSH client.',
+    'For this Linux launch, EC2 provisions the public key in authorized_keys. The SSH client proves it holds the matching private key. The public key can be read by users or services with appropriate access to the instance.',
+    'Verify key pair', 'SSH client', 'Verified login', [
+      ['Laptop', 'Which key stays on your computer?', ['The private key', 'Only the public key'], 0,
+        ['', 'Your SSH client needs the matching private key to authenticate.']],
+      ['Instance', 'Which key goes into authorized_keys?', ['The private key', 'The matching public key'], 1,
+        ['Keep the private key on your client. The server uses the public key to verify it.']]
+    ], 'The server verifies the client’s proof. Your private key remains on your device.'),
+  challenge('ec2-cidr', 'CIDR and SSH', 'Allow only your admin connection',
+    'The EC2 server is reachable over the internet. Only your laptop’s current public IPv4, 203.0.113.27, should reach the SSH port.',
+    'An IPv4 /32 matches one address. 0.0.0.0/0 matches every IPv4 address. Security groups control connection reachability. An SSH key pair authenticates the user once the connection reaches the server.',
+    'Test admin connection', 'Admin laptop', 'SSH listener', [
+      ['Inbound rule', 'Which source and port should you allow?', ['TCP 22 from 0.0.0.0/0', 'TCP 22 from 203.0.113.27/32', 'TCP 443 from 203.0.113.27/32'], 1,
+        ['That CIDR allows SSH from every IPv4 address.', '', 'Port 443 is for HTTPS in this lab. SSH listens on TCP 22.']]
+    ], 'The allowed source reaches port 22 and can then authenticate with its SSH key.'),
+  challenge('ec2-home-network', 'Local networks', 'Deliver a message on home Wi-Fi',
+    'Two consoles on the same local subnet can already reach each other. The internet connection goes down. Decide how local game traffic travels.',
+    'A local IP identifies an interface on the network. Devices on the same subnet can communicate locally when the network allows it. Traffic for remote networks is sent through a router.',
+    'Send game packet', 'Console A', 'Console B', [
+      ['Destination', 'How should Console A reach Console B?', ['Through the local Wi-Fi network using B’s private IP', 'Across the internet using the router’s public IP'], 0,
+        ['', 'Both consoles are on the same local subnet. Use the local destination address.']]
+    ], 'The consoles exchange game traffic even while the internet connection is down.'),
+  challenge('ec2-cleanup', 'Lab cleanup', 'Retire the practice server',
+    'Your lab is finished. You can discard the instance, custom AMI, and its dedicated snapshots. Clear the resources you no longer need.',
+    'Stopping an instance stops its compute usage, while persistent resources such as EBS volumes and snapshots can still incur charges. Termination deletes volumes only when configured to delete on termination.',
+    'Check resources', 'Practice lab', 'Cleanup complete', [
+      ['Instance', 'How do you remove the instance permanently?', ['Stop it', 'Terminate it'], 1,
+        ['Stopping preserves the instance so it can be started again.']],
+      ['Image storage', 'What should you check after deregistering the unused AMI?', ['Whether dedicated snapshots and unattached volumes still need deletion', 'Assume termination removed all snapshots and volumes'], 0,
+        ['', 'Check each remaining storage resource and delete any dedicated resources you no longer need.']]
+    ], 'The instance is terminated. Dedicated AMI snapshots and leftover volumes are accounted for.')
+];
+
+const missionById = Object.fromEntries(
+  [...originalMissions, ...iamMissions, ...ec2Missions].map(mission => [mission.id, mission])
+);
+const chapters = [
+  { name: 'IAM · Access control', ids: [
+    'iam-identity', 'iam-groups', 'iam-cross-account', 'iam-switch', 'iam-session',
+    'iam-list-roles', 'iam-boundary', 'role'
+  ] },
+  { name: 'EC2 · Game server', ids: [
+    'ec2-plan', 'ec2-image', 'ec2-kernel', 'launch', 'ec2-custom-ami',
+    'ec2-keypair', 'storage', 'ec2-cleanup'
+  ] },
+  { name: 'Networking · Game lobby', ids: [
+    'ec2-home-network', 'address', 'route', 'ec2-cidr', 'https'
+  ] }
+].map(({ name, ids }) => ({ name, missions: ids.map(id => missionById[id]) }));
+const missions = chapters.flatMap(chapter => chapter.missions);
+
 const byId = id => document.getElementById(id);
 const completed = new Set();
 try {
@@ -99,34 +439,47 @@ try {
     if (localStorage.getItem('cloud-quest:' + mission.id) === 'cleared') completed.add(mission.id);
   }
 } catch {
-  // Play remains available when the browser blocks storage.
+  // The simulation still works if browser storage is unavailable.
 }
 
 let current = 0;
 let nodes = [];
-let selectors = [];
+const missionButtons = new Map();
+const chapterControls = new Map();
 
 function updateProgress() {
   byId('xp').textContent = completed.size * 100 + ' XP';
   byId('count').textContent = completed.size + ' / ' + missions.length + ' cleared';
+  byId('progress').max = missions.length;
   byId('progress').value = completed.size;
-  for (const [index, button] of [...byId('missions').querySelectorAll('button')].entries()) {
-    const mission = missions[index];
-    button.firstElementChild.textContent = completed.has(mission.id) ? '✓' : String(index + 1).padStart(2, '0');
-    button.setAttribute('aria-current', String(index === current));
-    button.setAttribute('aria-label', mission.name + (completed.has(mission.id) ? ', cleared' : ''));
+
+  for (const chapter of chapters) {
+    const { count } = chapterControls.get(chapter);
+    const cleared = chapter.missions.filter(mission => completed.has(mission.id)).length;
+    count.textContent = cleared + '/' + chapter.missions.length;
+    for (const mission of chapter.missions) {
+      const button = missionButtons.get(mission.id);
+      const done = completed.has(mission.id);
+      button.toggleAttribute('data-cleared', done);
+      button.firstElementChild.textContent = done ? '✓' : missions.indexOf(mission) + 1;
+      button.setAttribute('aria-current', mission === missions[current] ? 'step' : 'false');
+      button.setAttribute('aria-label', mission.name + (done ? ', cleared' : ''));
+    }
   }
 }
 
 function resetTrace() {
   nodes.forEach(node => delete node.dataset.state);
   byId('result').textContent = '';
+  delete byId('result').dataset.success;
   byId('next').hidden = true;
 }
 
 function showMission(index, focusTitle = true) {
   current = index;
   const mission = missions[index];
+  const chapter = chapters.find(item => item.missions.includes(mission));
+  chapterControls.get(chapter).details.open = true;
   byId('number').textContent = 'Mission ' + (index + 1) + ' · 100 XP';
   for (const field of ['title', 'brief', 'lesson']) byId(field).textContent = mission[field];
   byId('run').textContent = mission.action;
@@ -137,72 +490,108 @@ function showMission(index, focusTitle = true) {
     node.textContent = name;
     return node;
   });
-  byId('board').replaceChildren();
+  const board = byId('board');
+  board.replaceChildren();
   nodes.forEach((node, position) => {
     if (position) {
-      const arrow = document.createElement('span');
-      arrow.className = 'arrow';
-      arrow.setAttribute('aria-hidden', 'true');
-      arrow.textContent = '→';
-      byId('board').append(arrow);
+      const separator = document.createElement('span');
+      separator.className = 'trace-separator';
+      separator.setAttribute('aria-hidden', 'true');
+      separator.textContent = '›';
+      board.append(separator);
     }
-    byId('board').append(node);
+    board.append(node);
   });
 
-  byId('controls').replaceChildren();
-  selectors = mission.checks.map(([, name, options]) => {
-    const label = document.createElement('label');
-    label.textContent = name;
-    const select = document.createElement('select');
-    select.add(new Option('Choose an option', ''));
-    select.options[0].disabled = true;
-    select.required = true;
-    options.forEach((value, index) => select.add(new Option(value, index)));
-    select.addEventListener('change', resetTrace);
-    label.append(select);
-    byId('controls').append(label);
-    return select;
+  const controls = byId('controls');
+  controls.replaceChildren();
+  mission.checks.forEach(([, question, options], groupIndex) => {
+    const field = document.createElement('fieldset');
+    const legend = document.createElement('legend');
+    legend.textContent = question;
+    const choices = document.createElement('div');
+    choices.className = 'choices';
+    options.forEach((option, optionIndex) => {
+      const label = document.createElement('label');
+      label.className = 'choice';
+      const radio = document.createElement('input');
+      radio.type = 'radio';
+      radio.name = 'choice-' + groupIndex;
+      radio.value = optionIndex;
+      radio.required = true;
+      label.append(radio, option);
+      choices.append(label);
+    });
+    field.append(legend, choices);
+    controls.append(field);
   });
   resetTrace();
   updateProgress();
   if (focusTitle) byId('title').focus();
 }
 
-missions.forEach((mission, index) => {
-  const button = document.createElement('button');
-  button.type = 'button';
-  button.className = 'mission';
-  button.append(document.createElement('span'), mission.name);
-  button.addEventListener('click', () => showMission(index));
-  byId('missions').append(button);
-});
-const navHeading = document.createElement('p');
-navHeading.className = 'kicker';
-navHeading.textContent = 'Mission map';
-byId('missions').prepend(navHeading);
+for (const chapter of chapters) {
+  const details = document.createElement('details');
+  details.className = 'chapter';
+  const summary = document.createElement('summary');
+  const name = document.createElement('span');
+  name.className = 'chapter-name';
+  name.textContent = chapter.name;
+  const count = document.createElement('span');
+  count.className = 'chapter-count';
+  summary.append(name, count);
+  details.append(summary);
+  chapterControls.set(chapter, { details, count });
 
-byId('lab').addEventListener('submit', event => {
+  for (const mission of chapter.missions) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'mission';
+    const marker = document.createElement('span');
+    marker.className = 'mission-marker';
+    marker.setAttribute('aria-hidden', 'true');
+    button.append(marker, mission.name);
+    button.addEventListener('click', () => showMission(missions.indexOf(mission)));
+    missionButtons.set(mission.id, button);
+    details.append(button);
+  }
+  byId('missions').append(details);
+}
+
+const lab = byId('lab');
+lab.addEventListener('change', resetTrace);
+lab.addEventListener('submit', event => {
   event.preventDefault();
   resetTrace();
   const mission = missions[current];
+  const answers = new FormData(lab);
+  const selected = mission.checks.map((_, index) => Number(answers.get('choice-' + index)));
+  const failed = mission.checks.findIndex((check, index) => selected[index] !== check[3]);
   const result = byId('result');
-  const failed = mission.checks.findIndex((check, index) => Number(selectors[index].value) !== check[3]);
+
   nodes[0].dataset.state = 'pass';
-  mission.checks.forEach((check, index) => {
+  mission.checks.forEach((_, index) => {
     if (failed === -1 || index < failed) nodes[index + 1].dataset.state = 'pass';
     if (index === failed) nodes[index + 1].dataset.state = 'fail';
   });
   result.dataset.success = String(failed === -1);
   if (failed !== -1) {
-    result.textContent = 'Stopped at ' + mission.checks[failed][0] + '. ' + mission.checks[failed][4][Number(selectors[failed].value)];
+    const [stage, , , , feedback] = mission.checks[failed];
+    result.textContent = 'Stopped at ' + stage + '. ' + feedback[selected[failed]];
     return;
   }
+
   nodes.at(-1).dataset.state = 'pass';
   const earned = !completed.has(mission.id);
   completed.add(mission.id);
-  try { localStorage.setItem('cloud-quest:' + mission.id, 'cleared'); } catch {}
+  try {
+    localStorage.setItem('cloud-quest:' + mission.id, 'cleared');
+  } catch {
+    // The score remains available until the page closes.
+  }
   updateProgress();
-  result.textContent = mission.success + (earned ? ' +100 XP.' : '') + (completed.size === missions.length ? ' All missions cleared!' : '');
+  result.textContent = mission.success + (earned ? ' +100 XP.' : '') +
+    (completed.size === missions.length ? ' All missions cleared!' : '');
   byId('next').hidden = current === missions.length - 1;
 });
 byId('next').addEventListener('click', () => showMission(current + 1));
